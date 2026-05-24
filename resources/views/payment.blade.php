@@ -25,16 +25,16 @@
     <div class="nav-left">
       <div class="logo">nooise</div>
       <button class="cart-btn" id="cartBtn">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <!-- <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
           <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
         </svg>
-        <span class="cart-badge">1</span>
+        <span class="cart-badge">1</span> -->
       </button>
     </div>
     <div class="nav-right">
-      <button class="nav-btn" id="masukBtn">Masuk</button>
-      <button class="nav-btn nav-btn-primary" id="daftarBtn">Daftar</button>
+      <!-- <button class="nav-btn" id="masukBtn">Masuk</button>
+      <button class="nav-btn nav-btn-primary" id="daftarBtn">Daftar</button> -->
     </div>
   </nav>
 
@@ -59,25 +59,30 @@
 
         <!-- Select All -->
         <div class="select-all-row">
-          <button class="checkbox-btn active" id="selectAllBtn">
+          <button class="checkbox-btn active" id="selectAllBtn" style="pointer-events: none;">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
           </button>
-          <span class="select-label">Pilih Semua <span class="select-count">(1)</span></span>
+          <span class="select-label">Pilih Semua <span class="select-count">({{ $carts->sum('quantity') }})</span></span>
         </div>
 
-        <!-- Album Card -->
-        <div class="album-card" id="albumCard">
-          <div class="album-img-wrap">
-            <img src="https://upload.wikimedia.org/wikipedia/en/9/9e/Daniel_Caesar_-_Freudian.png" alt="Freudian" class="album-img" onerror="this.style.background='#6b4c3b';this.src='';this.alt='Freudian'"/>
-          </div>
-          <div class="album-info">
-            <div class="album-name">Freudian</div>
-            <div class="album-artist">Daniel Caesar</div>
-            <div class="album-price">Rp 690.000 x 1</div>
-          </div>
-          <button class="remove-btn" id="removeBtn" title="Hapus">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-          </button>
+        <!-- Dynamic Album Cards -->
+        <div id="cartItemsContainer" style="display: flex; flex-direction: column; gap: 14px;">
+          @if($carts->isEmpty())
+            <p style="color:#a58b77;margin:16px 0;text-align:center;font-family:'DM Sans',sans-serif;">Keranjang Anda kosong.</p>
+          @else
+            @foreach($carts as $cart)
+              <div class="album-card">
+                <div class="album-img-wrap">
+                  <img src="{{ asset($cart->product->image) }}" alt="{{ $cart->product->name }}" class="album-img" onerror="this.style.background='#6b4c3b';"/>
+                </div>
+                <div class="album-info">
+                  <div class="album-name">{{ $cart->product->name }}</div>
+                  <div class="album-artist">{{ $cart->product->brand }}</div>
+                  <div class="album-price">Rp {{ number_format($cart->product->price, 0, ',', '.') }} x {{ $cart->quantity }}</div>
+                </div>
+              </div>
+            @endforeach
+          @endif
         </div>
 
         <!-- Shipping Address -->
@@ -92,18 +97,14 @@
           </div>
         </div>
 
-        <!-- Payment Method -->
+        <!-- Email Input -->
         <div class="section-block">
-          <h3 class="block-title">Metode Pembayaran E WHALLET</h3>
-          <div class="payment-method-card" id="paymentCard">
-            <div class="dana-logo">
-              <svg width="28" height="28" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="10" fill="#118EEA"/><text x="50%" y="58%" dominant-baseline="middle" text-anchor="middle" fill="white" font-size="11" font-weight="700" font-family="sans-serif">DANA</text></svg>
+          <h3 class="block-title">Masukkan Email</h3>
+          <div class="address-input-row" style="padding-right: 12px;">
+            <div class="address-input-wrap">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text-light)" stroke-width="2" class="pin-icon"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+              <input type="email" placeholder="Masukkan Email Anda..." class="address-input" id="emailInput" value="{{ session('user_email') ?? '' }}"/>
             </div>
-            <div class="payment-info">
-              <div class="payment-name">Dana</div>
-              <div class="payment-fee">biaya: IDR 181</div>
-            </div>
-            <button class="ganti-btn" id="gantiBtn">Ganti</button>
           </div>
         </div>
 
@@ -130,8 +131,8 @@
 
           <div class="detail-rows">
             <div class="detail-row">
-              <span class="detail-label">Metode pembayaran</span>
-              <span class="detail-value">Dana (Rekomendasi)</span>
+              <span class="detail-label">Email Pembeli</span>
+              <span class="detail-value" id="detailEmailValue">{{ session('user_email') ?? 'guest' }}</span>
             </div>
             <div class="detail-row">
               <span class="detail-label">Total Pesanan</span>
@@ -243,19 +244,23 @@
     </div>
   </div>
 
+  @php
+    $paymentItems = $carts->map(function($cart) {
+        return [
+            'id' => $cart->product->sku,
+            'title' => $cart->product->name,
+            'price' => $cart->product->price,
+            'qty' => $cart->quantity
+        ];
+    });
+  @endphp
+
   <script>
     (function () {
       const USER_EMAIL = @json(session('user_email'));
-      const STORAGE_KEY = 'nooise_cart_v1_' + ((USER_EMAIL || 'guest') + '');
-      const SELECTED_KEY = 'nooise_cart_selected_v1_' + ((USER_EMAIL || 'guest') + '');
 
       function parseCart() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          return raw ? JSON.parse(raw) : [];
-        } catch (e) {
-          return [];
-        }
+        return @json($paymentItems);
       }
 
       function formatRupiah(n) {
@@ -263,109 +268,21 @@
         return 'Rp ' + num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
       }
 
-      function getSelectedItemsOrDefault(items) {
-        // Jika user sudah memilih di keranjang, gunakan pilihan itu
-        try {
-          const raw = localStorage.getItem(SELECTED_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed) && parsed.length) {
-              const selectedIds = new Set(parsed);
-              const selected = items.filter((it) => selectedIds.has(it.id));
-              if (selected.length) return selected;
-            }
-          }
-        } catch (e) {
-          // fallback
-        }
-
-        return items.slice(0, 1);
-      }
-
-        try {
-          const raw = localStorage.getItem(SELECTED_KEY);
-          if (!raw) return items.slice(0, 1);
-          const parsed = JSON.parse(raw);
-          if (!Array.isArray(parsed) || parsed.length === 0) return items.slice(0, 1);
-          const selectedIds = new Set(parsed);
-          const selected = items.filter((it) => selectedIds.has(it.id));
-          return selected.length ? selected : items.slice(0, 1);
-        } catch (e) {
-          return items.slice(0, 1);
-        }
-      }
-
       function renderPaymentFromCart() {
         const items = parseCart();
-        const selectedItems = getSelectedItemsOrDefault(items);
-        const albumCard = document.getElementById('albumCard');
         const selectCountEl = document.querySelector('.select-count');
-        const totalPesananEl = document.querySelector('.detail-row .detail-value');
-
-        // Lebih aman: ambil by index sesuai struktur HTML saat ini
+        
         const detailValues = document.querySelectorAll('.detail-row .detail-value');
         const totalPesanan = detailValues && detailValues[1] ? detailValues[1] : null;
 
         const feeAdmin = 181;
         const protection = 5000;
-        const totalCart = selectedItems.reduce((sum, it) => sum + (Number(it.price) || 0) * (Number(it.qty) || 1), 0);
+        const totalCart = items.reduce((sum, it) => sum + (Number(it.price) || 0) * (Number(it.qty) || 1), 0);
 
         // update select all count
         if (selectCountEl) {
           const count = items.reduce((sum, it) => sum + (Number(it.qty) || 1), 0);
           selectCountEl.textContent = '(' + count + ')';
-        }
-
-        // Render album card (untuk UI kiri, pakai item pertama)
-        if (!albumCard) return;
-
-        if (!items.length) {
-          albumCard.style.display = 'none';
-        } else {
-          albumCard.style.display = '';
-          const first = items[0];
-          const title = first.title || first.id;
-          const priceEach = Number(first.price) || 0;
-          const qty = Number(first.qty) || 1;
-
-          // Mapping gambar (sebagian besar ada di cart dengan title/id album)
-          const imgMap = {
-            freudian: '{{asset('nooisefoto/freudian.jpg')}}',
-            baby: '{{asset('nooisefoto/Justin Bieber _ My World 2_0 _ Album art, Promo photos.jpg')}}',
-            sos: '{{asset('nooisefoto/sos.jpg')}}',
-            keane: '{{asset('nooisefoto/Keane.jpg')}}',
-            'never-enough': '{{asset('nooisefoto/danielcesar.jpg')}}',
-            blond: 'https://upload.wikimedia.org/wikipedia/en/a/a0/Blonde_-_Frank_Ocean.jpeg',
-            'case-study-01': '{{asset('nooisefoto/cast.jpg')}}',
-            'party-next-door-two': '{{asset('nooisefoto/Partynextdoor Two (Vinyl).jpg')}}',
-            morelife: '{{asset('nooisefoto/Drake More Life.jpg')}}',
-            'heroes-villains': '{{asset('nooisefoto/Umbrella (with 21 Savage & Young Nudy).jpg')}}',
-            future: '{{asset('nooisefoto/i am music.jpg')}}',
-            goodkid: '{{asset('nooisefoto/goodkid.jpg')}}',
-            damn: 'https://upload.wikimedia.org/wikipedia/en/5/51/Kendrick_Lamar_-_Damn.png',
-            astroworld: '{{asset('nooisefoto/travis.jpg')}}',
-            'american-dream': '{{asset('nooisefoto/american dream - 21 Savage.jpg')}}',
-            'we-still-dont-trust-you': '{{asset('nooisefoto/WE STILL DONT TRUST YOU.jpg')}}',
-            'house-of-ballons': '{{asset('nooisefoto/House of balloons - The Weeknd.jpg')}}',
-            wasteland: '{{asset('nooisefoto/wasteland.jpg')}}',
-          };
-
-          const src = imgMap[String(first.id)] || 'https://upload.wikimedia.org/wikipedia/en/3/30/Daniel_Caesar_-_Freudian.png';
-
-          const img = albumCard.querySelector('img');
-          if (img) {
-            img.src = src;
-            img.alt = title;
-          }
-
-          const nameEl = albumCard.querySelector('.album-name');
-          if (nameEl) nameEl.textContent = title;
-
-          const artistEl = albumCard.querySelector('.album-artist');
-          if (artistEl) artistEl.textContent = '';
-
-          const priceEl = albumCard.querySelector('.album-price');
-          if (priceEl) priceEl.textContent = formatRupiah(priceEach) + ' x ' + qty;
         }
 
         // total pesanan
@@ -374,7 +291,44 @@
         const totalBayar = totalCart + protection + feeAdmin;
 
         const totalValueEl = document.querySelector('.total-row .total-value');
-        if (totalValueEl) totalValueEl.textContent = formatRupiah(totalBayar).replace('Rp ', 'Rp ');
+        if (totalValueEl) totalValueEl.textContent = formatRupiah(totalBayar);
+
+        // Modal elements
+        const bayarBtn = document.getElementById('bayarBtn');
+        const modalOverlay = document.getElementById('modalOverlay');
+        const modalCloseBtn = document.getElementById('modalCloseBtn');
+        const modalDetailStrong = modalOverlay ? modalOverlay.querySelector('.modal-detail strong') : null;
+
+        const emailInput = document.getElementById('emailInput');
+        const detailEmailValue = document.getElementById('detailEmailValue');
+        if (emailInput && detailEmailValue) {
+          emailInput.addEventListener('input', function() {
+            detailEmailValue.textContent = emailInput.value || 'guest';
+          });
+        }
+
+        if (bayarBtn && modalOverlay) {
+          bayarBtn.addEventListener('click', function () {
+            const emailInput = document.getElementById('emailInput');
+            if (emailInput && !emailInput.value.trim()) {
+              alert('Harap masukkan alamat email Anda terlebih dahulu.');
+              emailInput.focus();
+              return;
+            }
+            if (modalDetailStrong) {
+              modalDetailStrong.textContent = formatRupiah(totalBayar);
+            }
+            modalOverlay.classList.add('show');
+          });
+        }
+
+        if (modalCloseBtn && modalOverlay) {
+          modalCloseBtn.addEventListener('click', function () {
+            modalOverlay.classList.remove('show');
+            // Redirect back to home
+            window.location.href = '{{ route('halaman.home') }}';
+          });
+        }
       }
 
       document.addEventListener('DOMContentLoaded', renderPaymentFromCart);

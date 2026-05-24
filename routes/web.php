@@ -16,13 +16,9 @@ Route::get('/register', function () {
 
 
 
-Route::get('/des', function () {
-    return view('deskripsi');
-});
+// Dynamic product description route consolidation below
 
-Route::get('/pay', function () {
-    return view('payment');
-});
+// Dynamic payment route defined below
 
 Route::get('/keranjang', [\App\Http\Controllers\CartController::class, 'index'])->name('halaman.about');
 
@@ -39,7 +35,8 @@ Route::get('/home', function (\Illuminate\Http\Request $request) {
             $cartCount = \App\Models\Cart::where('user_id', $user->id)->sum('quantity');
         }
     }
-    return view('home', compact('cartCount'));
+    $products = \App\Models\Product::all();
+    return view('home', compact('cartCount', 'products'));
 })->name('halaman.home');
 
 Route::get('/login', function () {
@@ -50,12 +47,33 @@ Route::get('/register', function () {
     return view('register'); // Ini akan memanggil file about.blade.php
 })->name('halaman.register');
 
-Route::get('/pay', function () {
-    return view('payment'); // Ini akan memanggil file about.blade.php
+Route::get('/pay', function (\Illuminate\Http\Request $request) {
+    $userEmail = $request->session()->get('user_email');
+    if (!$userEmail) {
+        return redirect('/login');
+    }
+
+    $user = \App\Models\User::where('email', $userEmail)->firstOrFail();
+
+    $carts = \App\Models\Cart::with('product')
+        ->where('user_id', $user->id)
+        ->orderBy('created_at', 'asc')
+        ->get();
+
+    return view('payment', compact('carts'));
 })->name('halaman.payment');
 
-Route::get('/des', function () {
-    return view('deskripsi'); // Ini akan memanggil file about.blade.php
+Route::get('/des/{id}', function (\Illuminate\Http\Request $request, $id) {
+    $userEmail = $request->session()->get('user_email');
+    $cartCount = 0;
+    if ($userEmail) {
+        $user = \App\Models\User::where('email', $userEmail)->first();
+        if ($user) {
+            $cartCount = \App\Models\Cart::where('user_id', $user->id)->sum('quantity');
+        }
+    }
+    $product = \App\Models\Product::findOrFail($id);
+    return view('deskripsi', compact('product', 'cartCount'));
 })->name('halaman.deskripsi');
 
 

@@ -73,26 +73,6 @@
 
 @php
   $totalPrice = 0;
-  $PRICE_MAP = [
-      "Freudian Daniel Caesar" => 690000,
-      "Baby Justin Bieber" => 550000,
-      "SOS SZA" => 690000,
-      "Somewhere Only We Know Keane" => 500000,
-      "Never Enough Daniel Caesar" => 690000,
-      "Blond Frank Ocean" => 690000,
-      "Case Study 01 Daniel Caesar" => 600000,
-      "Party Next Door Two" => 550000,
-      "More Life Drake" => 500000,
-      "Heroes Villains Metro Boomin" => 500000,
-      "Future" => 450000,
-      "Good Kid MAAD City Kendrick Lamar" => 750000,
-      "DAMN Kendrick Lamar" => 850000,
-      "Astroworld Travis Scott" => 700000,
-      "American Dream 21 Savage" => 550000,
-      "We Still Don't Trust You Metro Boomin Future" => 650000,
-      "House of Ballons The Weeknd" => 500000,
-      "Wasteland Brent Faiyaz" => 600000
-  ];
 @endphp
 
         <div id="cartItemsContainer">
@@ -101,12 +81,12 @@
           @else
             @foreach($carts as $cart)
               @php
-                $itemPrice = $PRICE_MAP[$cart->product->name ?? ''] ?? 690000;
+                $itemPrice = $cart->product->price ?? 0;
                 $subtotal = $itemPrice * $cart->quantity;
                 $totalPrice += $subtotal;
               @endphp
               <div class="cart-item-card" id="cart-item-{{ $cart->id }}">
-                <img src="https://upload.wikimedia.org/wikipedia/en/3/30/Daniel_Caesar_-_Freudian.png" alt="{{ $cart->product->name }}" onerror="this.style.background='#b8845a'" />
+                <img src="{{ asset($cart->product->image) }}" alt="{{ $cart->product->name }}" onerror="this.style.background='#b8845a'" />
                 <div class="item-meta">
                   <p class="item-title">{{ $cart->product->name }}</p>
                   <div style="display:flex; align-items:center; gap: 8px; margin: 4px 0;">
@@ -161,72 +141,24 @@
   <section class="recommendations">
     <h3 class="rec-title">Untuk Anda</h3>
     <div class="rec-grid">
-
-      <div class="rec-card">
-        <div class="rec-img-wrap">
-          <img
-            src="https://upload.wikimedia.org/wikipedia/en/3/30/Daniel_Caesar_-_Freudian.png"
-            alt="Never Enough"
-            onerror="this.style.background='#1a2a4a'"
-          />
-        </div>
-        <p class="rec-name">NEVER ENOUGH</p>
-        <p class="rec-artist">Daniel Caesar</p>
-        <p class="rec-price">Rp 690.000</p>
-      </div>
-
-      <div class="rec-card">
-        <div class="rec-img-wrap">
-          <img
-            src="https://upload.wikimedia.org/wikipedia/en/5/5c/Drake_-_More_Life.png"
-            alt="More Life"
-            onerror="this.style.background='#111'"
-          />
-        </div>
-        <p class="rec-name">More Life</p>
-        <p class="rec-artist">Drake</p>
-        <p class="rec-price">Rp 500.000</p>
-      </div>
-
-      <div class="rec-card">
-        <div class="rec-img-wrap">
-          <img
-            src="https://upload.wikimedia.org/wikipedia/en/1/1c/Daniel_Caesar_-_Case_Study_01.png"
-            alt="Case Study 01"
-            onerror="this.style.background='#2a2a2a'"
-          />
-        </div>
-        <p class="rec-name">Case Study 01</p>
-        <p class="rec-artist">Daniel Caesar</p>
-        <p class="rec-price">Rp 600.000</p>
-      </div>
-
-      <div class="rec-card">
-        <div class="rec-img-wrap">
-          <img
-            src="https://upload.wikimedia.org/wikipedia/en/3/35/SZA_-_SOS.png"
-            alt="SOS"
-            onerror="this.style.background='#0a4a7a'"
-          />
-        </div>
-        <p class="rec-name">SOS</p>
-        <p class="rec-artist">SZA</p>
-        <p class="rec-price">Rp 690.000</p>
-      </div>
-
-      <div class="rec-card">
-        <div class="rec-img-wrap">
-          <img
-            src="https://upload.wikimedia.org/wikipedia/en/2/23/Good_Kid%2C_M.A.A.D_City.jpg"
-            alt="Good Kid"
-            onerror="this.style.background='#2a3a4a'"
-          />
-        </div>
-        <p class="rec-name">Good Kid, M.A.A.D. City</p>
-        <p class="rec-artist">Kendrick Lamar</p>
-        <p class="rec-price">Rp 690.000</p>
-      </div>
-
+      @foreach($recommendedProducts as $recProduct)
+        <a href="{{ route('halaman.deskripsi', ['id' => $recProduct->id]) }}" style="text-decoration: none; color: inherit; display: block; height: 100%;">
+          <div class="rec-card" style="height: 100%; display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+              <div class="rec-img-wrap">
+                <img
+                  src="{{ asset($recProduct->image) }}"
+                  alt="{{ $recProduct->name }}"
+                  onerror="this.style.opacity='0'; this.parentElement.style.background='#1a2a4a';"
+                />
+              </div>
+              <p class="rec-name">{{ $recProduct->name }}</p>
+              <p class="rec-artist">{{ $recProduct->brand }}</p>
+            </div>
+            <p class="rec-price" style="margin-top: auto;">Rp {{ number_format($recProduct->price, 0, ',', '.') }}</p>
+          </div>
+        </a>
+      @endforeach
     </div>
   </section>
 

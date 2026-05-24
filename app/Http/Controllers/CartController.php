@@ -68,8 +68,12 @@ class CartController extends Controller
             ->orderBy('created_at', 'asc')
             ->get();
 
+        $recSkus = ['SKU-NEVER-ENOUGH-DC', 'SKU-MORE-LIFE-DR', 'SKU-CASE-STUDY-01-DC', 'SKU-SOS-SZA', 'SKU-GKMC'];
+        $recommendedProducts = \App\Models\Product::whereIn('sku', $recSkus)->get();
+
         return view('keranjang', [
             'carts' => $carts,
+            'recommendedProducts' => $recommendedProducts,
         ]);
     }
 
