@@ -195,8 +195,32 @@
     });
 
     btnBuy.addEventListener('click', function () {
-      // Redirect direct to payment
-      window.location.href = "{{ route('halaman.payment') }}";
+      const productId = "{{ $product->id }}";
+      
+      const formData = new FormData();
+      formData.append('_token', "{{ csrf_token() }}");
+      formData.append('product_id', productId);
+      formData.append('quantity', qty);
+
+      fetch("{{ route('cart.add') }}", {
+        method: 'POST',
+        body: formData,
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest'
+        }
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          window.location.href = "{{ route('halaman.payment') }}";
+        } else {
+          alert("Gagal memproses pembelian langsung: " + data.message);
+        }
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        alert("Terjadi kesalahan.");
+      });
     });
   });
 </script>
