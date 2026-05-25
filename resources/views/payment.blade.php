@@ -415,6 +415,9 @@
   <!-- Leaflet Map JS Library -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 
+  <!-- Midtrans Snap JS -->
+  <script src="https://app.sandbox.midtrans.com/snap/snap.js" data-client-key="{{ config('services.midtrans.client_key') }}"></script>
+
   <script>
     (function () {
       const USER_EMAIL = @json(session('user_email'));
@@ -433,11 +436,13 @@
         const selectCountEl = document.querySelector('.select-count');
         
         const detailValues = document.querySelectorAll('.detail-row .detail-value');
-        const totalPesanan = detailValues && detailValues[1] ? detailValues[1] : null;
+        const totalPesanan = detailValues && detailValues[0] ? detailValues[0] : null;
+        const protectionDetailValue = detailValues && detailValues[1] ? detailValues[1] : null;
 
         const feeAdmin = 181;
-        const protection = 5000;
-        const totalCart = items.reduce((sum, it) => sum + (Number(it.price) || 0) * (Number(it.qty) || 1), 0);
+        
+        let isPremiumActive = true;
+        const protectionBtn = document.getElementById('protectionBtn');
 
         // update select all count
         if (selectCountEl) {
@@ -445,13 +450,34 @@
           selectCountEl.textContent = '(' + count + ')';
         }
 
-        // total pesanan
-        if (totalPesanan) totalPesanan.textContent = formatRupiah(totalCart);
+        function updateTotal() {
+          const totalCart = items.reduce((sum, it) => sum + (Number(it.price) || 0) * (Number(it.qty) || 1), 0);
+          const protectionVal = isPremiumActive ? 5000 : 0;
+          const totalBayar = totalCart + protectionVal + feeAdmin;
 
-        const totalBayar = totalCart + protection + feeAdmin;
+          if (totalPesanan) totalPesanan.textContent = formatRupiah(totalCart);
+          if (protectionDetailValue) protectionDetailValue.textContent = formatRupiah(protectionVal);
 
-        const totalValueEl = document.querySelector('.total-row .total-value');
-        if (totalValueEl) totalValueEl.textContent = formatRupiah(totalBayar);
+          const totalValueEl = document.querySelector('.total-row .total-value');
+          if (totalValueEl) totalValueEl.textContent = formatRupiah(totalBayar);
+
+          return totalBayar;
+        }
+
+        // Initial total render
+        updateTotal();
+
+        if (protectionBtn) {
+          protectionBtn.addEventListener('click', function() {
+            isPremiumActive = !isPremiumActive;
+            if (isPremiumActive) {
+              protectionBtn.classList.add('active');
+            } else {
+              protectionBtn.classList.remove('active');
+            }
+            updateTotal();
+          });
+        }
 
         // Modal elements
         const bayarBtn = document.getElementById('bayarBtn');
@@ -470,15 +496,90 @@
         if (bayarBtn && modalOverlay) {
           bayarBtn.addEventListener('click', function () {
             const emailInput = document.getElementById('emailInput');
+            const addressInput = document.getElementById('addressInput');
+            const latitudeInput = document.getElementById('latitudeInput');
+            const longitudeInput = document.getElementById('longitudeInput');
+
             if (emailInput && !emailInput.value.trim()) {
               alert('Harap masukkan alamat email Anda terlebih dahulu.');
               emailInput.focus();
               return;
             }
-            if (modalDetailStrong) {
-              modalDetailStrong.textContent = formatRupiah(totalBayar);
+            if (addressInput && !addressInput.value.trim()) {
+              alert('Harap pilih alamat pengiriman Anda terlebih dahulu menggunakan peta.');
+              return;
             }
-            modalOverlay.classList.add('show');
+
+            const currentTotal = updateTotal();
+
+            // Tampilkan loading state pada tombol
+            const originalBtnText = bayarBtn.textContent;
+            bayarBtn.disabled = true;
+            bayarBtn.textContent = 'Memproses...';
+
+            // Kirim request ke backend untuk membuat order dan token Snap
+            fetch('/pay/checkout', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+              },
+              body: JSON.stringify({
+                email: emailInput.value.trim(),
+                address: addressInput.value.trim(),
+                latitude: latitudeInput ? latitudeInput.value : '',
+                longitude: longitudeInput ? longitudeInput.value : '',
+                premium_protection: isPremiumActive
+              })
+            })
+            .then(res => res.json())
+            .then(data => {
+              bayarBtn.disabled = false;
+              bayarBtn.textContent = originalBtnText;
+
+              if (data.success) {
+                // Panggil Midtrans Snap
+                window.snap.pay(data.snap_token, {
+                  onSuccess: function(result) {
+                    // Konfirmasi sukses ke server agar cart dikosongkan
+                    fetch('/pay/success', {
+                      method: 'POST',
+                      headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                      },
+                      body: JSON.stringify({
+                        order_id: data.order_id
+                      })
+                    })
+                    .then(res => res.json())
+                    .then(successData => {
+                      if (modalDetailStrong) {
+                        modalDetailStrong.textContent = formatRupiah(currentTotal);
+                      }
+                      modalOverlay.classList.add('show');
+                    });
+                  },
+                  onPending: function(result) {
+                    alert('Pembayaran tertunda. Harap selesaikan pembayaran Anda.');
+                  },
+                  onError: function(result) {
+                    alert('Pembayaran gagal. Silakan coba lagi.');
+                  },
+                  onClose: function() {
+                    alert('Anda menutup popup pembayaran sebelum menyelesaikan transaksi.');
+                  }
+                });
+              } else {
+                alert(data.message || 'Gagal memproses pembayaran.');
+              }
+            })
+            .catch(err => {
+              bayarBtn.disabled = false;
+              bayarBtn.textContent = originalBtnText;
+              alert('Terjadi kesalahan koneksi. Silakan coba kembali.');
+              console.error(err);
+            });
           });
         }
 

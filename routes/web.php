@@ -83,4 +83,9 @@ Route::post('/login', [\App\Http\Controllers\AuthController::class, 'login'])->n
 
 Route::post('/register', [\App\Http\Controllers\AuthController::class, 'register'])->name('register.post');
 
+Route::post('/pay/checkout', [\App\Http\Controllers\PaymentController::class, 'checkout'])->name('payment.checkout');
+Route::post('/pay/success', [\App\Http\Controllers\PaymentController::class, 'success'])->name('payment.success');
+Route::post('/api/midtrans/callback', [\App\Http\Controllers\PaymentController::class, 'callback'])->name('payment.callback');
+
+
 
