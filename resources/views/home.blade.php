@@ -76,7 +76,7 @@
     <aside class="sidebar">
       <div class="sidebar-search">
         <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input type="text" id="searchInput" placeholder="Search..."/>
+        <input type="text" id="searchInput" placeholder="Search..." value="{{ request('search') }}"/>
       </div>
 
       <div class="sidebar-section">
@@ -121,7 +121,9 @@
             <a href="{{ route('halaman.deskripsi', ['id' => $product->id]) }}" style="text-decoration: none; color: inherit;">
               <div class="product-img-wrap {{ $product->color ?? 'brown' }}">
                 <img src="{{ asset($product->image) }}" alt="{{ $product->name }}" onerror="this.parentElement.style.background='#7a4020'"/>
-                <div class="vinyl {{ $product->vinyl_class }}"></div>
+                <div class="vinyl {{ $product->vinyl_class }}">
+                  <div class="vinyl-center" style="background-image: url('{{ asset($product->image) }}');"></div>
+                </div>
               </div>
               <p class="product-name">{{ $product->name }}</p>
             </a>
@@ -213,6 +215,6 @@
     });
   });
 </script>
-<script src="script.js"></script>
+<script src="{{ asset('script.js') }}"></script>
 </body>
 </html>
